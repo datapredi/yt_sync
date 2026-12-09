@@ -148,8 +148,8 @@ def channel_folder(url):
     sep = "\x1f"
     try:
         out = run_yt_dlp(["--skip-download", "--no-warnings", "--print",
-                          sep.join(["%(channel)s", "%(uploader)s", "%(title)s"]), url])
-        channel, uploader, title = (out.strip().splitlines()[-1].split(sep) + ["", "", ""])[:3]
+                          sep.join(["%(channel)s", "%(uploader)s", "%(title)s", "%(channel_id)s"]), url])
+        channel, uploader, title, cid = (out.strip().splitlines()[-1].split(sep) + ["", "", "", ""])[:4]
     except Exception:
         return "other"
     if "elon musk" in title.lower():
@@ -157,7 +157,10 @@ def channel_folder(url):
     name = channel if channel not in ("", "NA") else uploader
     if name.strip() == "Dan John":
         return "dan_j"
-    if name.strip() == "English with Lauren Taylor":  # @profe_lao
+    # 用 channel_id 判斷（頻道會改名：English with Lauren Taylor → English with Lauren）
+    if cid.strip() == "UCrf_X-KnNGBy75IGsPuI7AQ":
+        return "dan_j"
+    if cid.strip() == "UCurxYKvepyG47iDXi-Y2U2A" or name.strip().startswith("English with Lauren"):  # @profe_lao
         return "lao"
     return "other"
 
