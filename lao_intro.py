@@ -108,5 +108,39 @@ def main():
     print("wrote", out)
 
 
+def build_index():
+    """00 總覽.md：沒修飾 podcast 型排前面，同類按語速慢到快。"""
+    rows = []
+    for f in OUT.glob("*.md"):
+        if f.name.startswith("00 "):
+            continue
+        t = f.read_text()
+        w = re.search(r"每分鐘約 (\d+)", t)
+        n = re.search(r"^- \*\*自然度\*\*：(.*)$", t, re.M)
+        g = re.search(r"^- \*\*整體\*\*：(.*)$", t, re.M)
+        nat = n[1] if n else ""
+        kind = 0 if "沒修飾" in nat else 1 if "半即興" in nat else 2
+        ok = (g[1] if g else "").split("，")[0].split("。")[0].split(" ")[0]
+        rows.append((kind, int(w[1]) if w else 999, f.stem, ok))
+    rows.sort()
+    names = ["沒修飾的真實對話（podcast 型）", "半即興", "照稿教學"]
+    L = ["- 排序：自然度優先（沒修飾的 podcast 型在最前面），同類再按語速慢到快",
+         "- 語速參考：慢速教學 110–130、正常聊天 150–170、快 180 以上（每分鐘字數，不含停頓）", ""]
+    for k in range(3):
+        sub = [r for r in rows if r[0] == k]
+        if not sub:
+            continue
+        L += [f"## {names[k]}", ""]
+        for _, w, stem, ok in sub:
+            L.append(f"- [[{stem}]]")
+            L.append(f"    - 每分鐘 {w} 字，{ok or '未評'}")
+        L.append("")
+    (OUT / "00 總覽.md").write_text("\n".join(L).rstrip() + "\n")
+
+
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] == ["--index"]:
+        build_index()
+    else:
+        main()
+        build_index()
