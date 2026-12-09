@@ -201,6 +201,11 @@ def run_yt_dlp(args, **kwargs):
     if chrome_blocked:
         fallback = ["--cookies", str(COOKIES_PATH)] if COOKIES_PATH.exists() else []
         result = run(fallback)
+    # Chrome cookies 有時會讓 yt-dlp 出錯（不是權限問題）→ 不帶 cookies 再試一次
+    if result.returncode != 0 and cookie_args and not chrome_blocked:
+        retry = run([])
+        if retry.returncode == 0:
+            result = retry
     if result.returncode != 0:
         hint = ""
         if chrome_blocked:
