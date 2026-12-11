@@ -43,6 +43,12 @@
   .transcript{background:var(--card); border:1px solid var(--border); border-radius:14px; padding:20px; line-height:2; font-size:1.05rem;}
   .sentence{padding:4px 6px; border-radius:8px; margin:2px 0;}
   .sentence.active{background:var(--sentence-active);}
+  /* 🙈 蓋住文字：第一遍只用耳朵聽。字佔的位置不變；點一句只看那句，再點一次蓋回去。 */
+  .transcript.cover .sentence{background:var(--bg); cursor:pointer;}
+  .transcript.cover .sentence.active{background:var(--sentence-active);}
+  .transcript.cover .sentence:not(.peek) .word{visibility:hidden;}
+  .transcript.cover .sentence-translate-btn, .transcript.cover .translation-line{display:none;}
+  #btnCover.on{background:var(--accent); color:#fff; border-color:var(--accent);}
   .word{cursor:pointer; padding:1px 2px; border-radius:4px;}
   .word:hover{text-decoration:underline;}
   .word.active{background:var(--word-active); text-shadow:0 0 0.4px currentColor;}
@@ -183,6 +189,7 @@
   <div class="bar-title hidden" id="barTitle"></div>
   <select id="segmentSelect" class="seg-hidden" title="只聽某一段（播到段尾會回到段頭重複）"></select>
   <button id="btnPlayPause">▶️</button>
+  <button id="btnCover" title="蓋住／打開逐字稿">🙈 蓋住字</button>
   <input type="range" id="seekBar" min="0" max="0" step="0.01" value="0">
   <select id="speedSelect">
     <option value="0.7">0.7x</option>
@@ -234,6 +241,21 @@
   const speedSelect = document.getElementById('speedSelect');
   speedSelect.addEventListener('change', () => {
     audio.playbackRate = Number(speedSelect.value);
+  });
+
+  // 🙈 蓋住文字：剪好的每日聽力（逐字稿裡 cover:true）一打開就先蓋住。
+  const btnCover = document.getElementById('btnCover');
+  function setCover(on){
+    transcriptEl.classList.toggle('cover', on);
+    btnCover.classList.toggle('on', on);
+    btnCover.textContent = on ? '👀 打開字' : '🙈 蓋住字';
+    if (!on) transcriptEl.querySelectorAll('.peek').forEach((el) => el.classList.remove('peek'));
+  }
+  btnCover.addEventListener('click', () => setCover(!transcriptEl.classList.contains('cover')));
+  transcriptEl.addEventListener('click', (e) => {
+    if (!transcriptEl.classList.contains('cover') || e.target.closest('.sentence-repeat-btn')) return;
+    const s = e.target.closest('.sentence');
+    if (s && !(s.classList.contains('peek') && e.target.closest('.word'))) s.classList.toggle('peek');
   });
 
   let audioReady = false;
@@ -670,6 +692,7 @@
     syncTitle = titleFromFileName(fileName);
     updateTitle();
     renderTranscript(data);
+    setCover(!!data.cover);
     buildSegments(loadSavedSegment());
     syncReady = true;
     updateStatus();
