@@ -43,6 +43,10 @@
   .transcript{background:var(--card); border:1px solid var(--border); border-radius:14px; padding:20px; line-height:2; font-size:1.05rem;}
   .sentence{padding:4px 6px; border-radius:8px; margin:2px 0;}
   .sentence.active{background:var(--sentence-active);}
+  /* 每日聽力：跳到某一題答案的地方 */
+  .jump-row{flex:1 0 100%; display:flex; gap:8px;}
+  .jump-row.hidden{display:none;}
+  .jump-row button{flex:1 1 0; padding:8px 4px; font-size:0.85rem;}
   /* 🙈 蓋住文字：第一遍只用耳朵聽。字佔的位置不變；點一句只看那句，再點一次蓋回去。 */
   .transcript.cover .sentence{background:var(--bg); cursor:pointer;}
   .transcript.cover .sentence.active{background:var(--sentence-active);}
@@ -187,6 +191,7 @@
 <audio id="audio"></audio>
 <div class="player-bar">
   <div class="bar-title hidden" id="barTitle"></div>
+  <div class="jump-row hidden" id="jumpRow"></div>
   <select id="segmentSelect" class="seg-hidden" title="只聽某一段（播到段尾會回到段頭重複）"></select>
   <button id="btnPlayPause">▶️</button>
   <button id="btnCover" title="蓋住／打開逐字稿">🙈 蓋住字</button>
@@ -257,6 +262,27 @@
     const s = e.target.closest('.sentence');
     if (s && !(s.classList.contains('peek') && e.target.closest('.word'))) s.classList.toggle('peek');
   });
+
+  // 🎯 每日聽力的題目：按「第 1 題」直接跳到答案那句、打開那句的字並播放。
+  function renderJumps(marks){
+    const row = document.getElementById('jumpRow');
+    row.innerHTML = '';
+    row.classList.toggle('hidden', marks.length === 0);
+    marks.forEach((t, i) => {
+      const b = document.createElement('button');
+      b.textContent = `🎯 第 ${i + 1} 題`;
+      b.addEventListener('click', () => {
+        let k = 0;
+        sentenceEls.forEach((s, j) => { if (s.start <= t + 0.99) k = j; }); // 時間只到秒，所以放寬一點
+        if (!sentenceEls[k]) return;
+        clearRepeatRange();
+        sentenceEls[k].el.classList.add('peek');
+        audio.currentTime = sentenceEls[k].start;
+        audio.play();
+      });
+      row.appendChild(b);
+    });
+  }
 
   let audioReady = false;
   let syncReady = false;
@@ -693,6 +719,7 @@
     updateTitle();
     renderTranscript(data);
     setCover(!!data.cover);
+    renderJumps(data.marks || []);
     buildSegments(loadSavedSegment());
     syncReady = true;
     updateStatus();
