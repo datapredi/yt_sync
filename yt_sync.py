@@ -17,6 +17,10 @@ import os
 import sys
 from pathlib import Path
 
+# 排程（launchd）的 PATH 沒有 Homebrew，會找不到 node／ffmpeg（2026-12-17 起 lao 新片因此一直失敗）
+if sys.platform == "darwin" and "/opt/homebrew/bin" not in os.environ.get("PATH", "").split(":"):
+    os.environ["PATH"] = "/opt/homebrew/bin:" + os.environ.get("PATH", "/usr/bin:/bin")
+
 # Started with some other Python (e.g. /opt/homebrew/bin/python3.12 server.py)?
 # Its packages don't include faster_whisper etc. -- only the project venv has
 # them. Re-launch the same command with the venv's Python instead of failing

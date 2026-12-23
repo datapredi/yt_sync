@@ -1,6 +1,6 @@
 """Power English 每課 → Obsidian「聽之前先看」介紹＋聽力練習評價（跟 lao_intro.py 同一套）。
-讀 iCloud POWER/<N>-<名>/{MAIN,VOCAB,MINI_STORY,POV}_sync.json，語速自己算，交給 Gemini 寫，
-寫到 002_language/02_english/Power English 精華/<N> <名>.md，並重建 00 總覽.md。
+讀 iCloud POWER/<N>-<名>/{MAIN,VOCAB,MINI_STORY,POV}_sync.json，語速自己算，交給 Claude 寫，
+寫到 002_language/02_english/04_Power English 精華/<N> <名>.md，並重建 00 總覽.md。
 
   python power_intro.py <課資料夾或編號> [--force]
   python power_intro.py --all          # 每課都做（已存在跳過）
@@ -13,10 +13,9 @@ import time
 from pathlib import Path
 
 from lao_intro import ask, mmss
-from zh_gemini import api_key
 
 POWER = Path.home() / "Library/Mobile Documents/com~apple~CloudDocs/POWER"
-OUT = Path.home() / "Documents/ObsidianVault_remote/002_language/02_english/Power English 精華"
+OUT = Path.home() / "Documents/ObsidianVault_remote/002_language/02_english/04_Power English 精華"
 PARTS = ["MAIN", "VOCAB", "MINI_STORY", "POV"]
 
 PROMPT = """你是英文聽力教練。學習者是台灣人，目標是 B1：日常口語聽得懂就好，不追求道地。
@@ -111,7 +110,7 @@ def make(d, force=False):
         print("no transcripts:", d.name)
         return
     stats.append("- 語速參考：慢速教學約 110–130，正常美國人聊天約 150–170，快的 180+（不含停頓）")
-    text = ask(api_key(), PROMPT.format(num=int(num), name=name, stats="\n".join(stats), transcript="\n\n".join(tr)))
+    text = ask(PROMPT.format(num=int(num), name=name, stats="\n".join(stats), transcript="\n\n".join(tr)))
     text = re.sub(r"^```\w*\n|\n```\s*$", "", text.strip())
     # 第二層少了「- 」會黏在上一行：補上
     text = re.sub(r"^( {2,})(?![-*] )(\S)", lambda m: "    - " + m[2], text, flags=re.M)

@@ -1,6 +1,6 @@
 """Prof. Lau（@profe_lao）影片 → Obsidian「聽之前先看」介紹＋聽力練習評價。
-讀 mp3 裡的逐字稿（zh_tool.load），語速自己算，交給 Gemini 寫中文介紹，
-寫到 002_language/02_english/Prof Lau 精華/<mp3 檔名>.md（已存在就跳過，加 --force 重寫）。
+讀 mp3 裡的逐字稿（zh_tool.load），語速自己算，交給 Claude 寫中文介紹，
+寫到 002_language/02_english/05_Prof Lau 精華/<mp3 檔名>.md（已存在就跳過，加 --force 重寫）。
 
   python lao_intro.py <file.mp3> [--force]
 """
@@ -9,13 +9,12 @@ import sys
 from pathlib import Path
 
 from zh_tool import load
-from zh_gemini import api_key, MODEL
 import json
 import time
 import urllib.error
 import urllib.request
 
-OUT = Path.home() / "Documents/ObsidianVault_remote/002_language/02_english/Prof Lau 精華"
+OUT = Path.home() / "Documents/ObsidianVault_remote/002_language/02_english/05_Prof Lau 精華"
 
 PROMPT = """你是英文聽力教練。學習者是台灣人，目標是 B1：日常口語聽得懂就好，不追求道地。
 他會在手機上先看你這份筆記，再去聽這支影片（English with Lauren Taylor / @profe_lao，美國老師，影片名：{title}）。
@@ -29,6 +28,7 @@ PROMPT = """你是英文聽力教練。學習者是台灣人，目標是 B1：�
 - 不要 # 標題、不要 YAML、不要表格、不要引用框，emoji 最少
 - 全部用條列，一行只放一件事，長的說明放到下一層縮排（四個空格），每行短到手機好讀
 - 英文單字、片語、例句保留英文，後面接「 = 中文」
+- 結論先講：每一段的第一行用粗體寫一句重點（這集最值得知道的結論），細節放下面；Matt 只看第一句決定要不要看下去
 
 只輸出以下這幾段，用 ## 標題：
 
@@ -59,23 +59,13 @@ PROMPT = """你是英文聽力教練。學習者是台灣人，目標是 B1：�
 """
 
 
-def ask(key, prompt):
-    body = json.dumps({"contents": [{"role": "user", "parts": [{"text": prompt}]}],
-                       "generationConfig": {"temperature": 0.3}}).encode()
-    req = urllib.request.Request(
-        f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent",
-        data=body, headers={"Content-Type": "application/json", "x-goog-api-key": key})
-    for attempt in range(4):
-        try:
-            with urllib.request.urlopen(req, timeout=300) as r:
-                j = json.load(r)
-            return "".join(p.get("text", "") for p in j["candidates"][0]["content"]["parts"])
-        except urllib.error.HTTPError as e:
-            if e.code in (429, 500, 503) and attempt < 3:
-                time.sleep(30 * (attempt + 1))
-                continue
-            raise SystemExit(f"Gemini API error {e.code}: {e.read()[:300]!r}")
-    raise SystemExit("Gemini API kept failing")
+def ask(prompt):
+    """用 Claude（~/bin/ask-claude）。2026-12-23 Matt：文字類都改 Claude，不用 Gemini。"""
+    import subprocess
+    r = subprocess.run([str(Path.home() / "bin/ask-claude")], input=prompt, capture_output=True, text=True, timeout=700)
+    if r.returncode:
+        raise SystemExit(r.stderr.strip()[:300] or "Claude 失敗")
+    return r.stdout.strip()
 
 
 def mmss(s):
@@ -99,7 +89,7 @@ def main():
     wpm = round(words / (speech / 60)) if speech > 60 else round(words / (total / 60))
     tr = "\n".join(f"[{mmss(s['start'])}] {s['text'].strip()}" for s in S)
     title = re.sub(r"^\d{4}-\d{2}-\d{2} ", "", mp3.stem)
-    text = ask(api_key(), PROMPT.format(title=title, dur=mmss(total), wpm=wpm, words=words, uniq=uniq, transcript=tr))
+    text = ask(PROMPT.format(title=title, dur=mmss(total), wpm=wpm, words=words, uniq=uniq, transcript=tr))
     text = re.sub(r"^```\w*\n|\n```\s*$", "", text.strip())
     head = [f"- 影片：{title}", f"- 片長：{mmss(total)}", f"- 語速：每分鐘約 {wpm} 字",
             f"- 音檔：YT_S/lao/{mp3.name}", ""]
